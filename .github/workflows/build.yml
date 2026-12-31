@@ -134,14 +134,14 @@ jobs:
         if: runner.os == 'macOS'
         run: |
           .release/scripts/quiet.sh installer scripts/ci/build-dmg.sh "$BUNDLE"
-          mkdir out
-          cp "$BUNDLE"/dmg/*.dmg "out/Lyre_${VERSION}_aarch64.dmg"
-          COPYFILE_DISABLE=1 tar --no-xattrs -czf "out/Lyre_${VERSION}_aarch64.app.tar.gz" -C "$BUNDLE/macos" Lyre.app
+          mkdir packages
+          cp "$BUNDLE"/dmg/*.dmg "packages/Lyre_${VERSION}_aarch64.dmg"
+          COPYFILE_DISABLE=1 tar --no-xattrs -czf "packages/Lyre_${VERSION}_aarch64.app.tar.gz" -C "$BUNDLE/macos" Lyre.app
 
       - name: Install and open (macOS)
         if: runner.os == 'macOS'
         run: |
-          tar -xzf "out/Lyre_${VERSION}_aarch64.app.tar.gz" -C /Applications
+          tar -xzf "packages/Lyre_${VERSION}_aarch64.app.tar.gz" -C /Applications
           codesign --verify --deep --strict /Applications/Lyre.app
           .release/scripts/quiet.sh open node scripts/ci/smoke-packaged-app.mjs \
             /Applications/Lyre.app/Contents/MacOS/app /Applications/Lyre.app/Contents/Resources/media-bin
@@ -150,8 +150,8 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          New-Item -ItemType Directory out | Out-Null
-          $setup = "out/Lyre_$($env:VERSION)_x64-setup.exe"
+          New-Item -ItemType Directory packages | Out-Null
+          $setup = "packages/Lyre_$($env:VERSION)_x64-setup.exe"
           Copy-Item "$($env:BUNDLE)/nsis/*-setup.exe" $setup
           Start-Process (Resolve-Path $setup) -ArgumentList '/S','/CURRENTUSER' -Wait
           $entry = Get-ItemProperty -ErrorAction SilentlyContinue -Path `
@@ -169,8 +169,8 @@ jobs:
         env:
           APPIMAGE_EXTRACT_AND_RUN: '1'
         run: |
-          mkdir out
-          image="$PWD/out/Lyre_${VERSION}_amd64.AppImage"
+          mkdir packages
+          image="$PWD/packages/Lyre_${VERSION}_amd64.AppImage"
           cp "$BUNDLE"/appimage/*.AppImage "$image"
           chmod +x "$image"
           (cd "$RUNNER_TEMP" && "$image" --appimage-extract > /dev/null)
@@ -180,7 +180,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: package-${{ matrix.platform }}
-          path: out/*
+          path: packages/*
           if-no-files-found: error
           retention-days: 3
 
